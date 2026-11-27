@@ -1,0 +1,39 @@
+[package]
+name = "whereorigin"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Discover the real origin IP addresses hidden behind CDN, WAF and anti-DDoS layers."
+authors = ["Fecai Labs"]
+license = "MIT"
+repository = "https://github.com/fecailabs/whereorigin"
+keywords = ["security", "reconnaissance", "cdn", "origin", "osint"]
+categories = ["command-line-utilities"]
+readme = "README.md"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[dependencies]
+anyhow = "1.0.105"
+base64 = "0.23.1"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+dirs = "7.0.0"
+futures = "0.3.34"
+hickory-client = "0.24"
+hickory-proto = "0.24"
+hickory-resolver = "0.24"
+indicatif = "0.17"
+ipnet = "2.12.2"
+md-5 = "0.11.0"
+owo-colors = "4.4.0"
+regex = "1.13.2"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip", "brotli", "http2"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.2"
+tokio = { version = "1.54.1", features = ["full"] }
+toml = "0.8"

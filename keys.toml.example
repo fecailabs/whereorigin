@@ -1,0 +1,25 @@
+[fofa]
+email = ""
+key = ""
+
+[shodan]
+key = ""
+
+[censys]
+id = ""
+secret = ""
+
+[netlas]
+key = ""
+
+[criminalip]
+key = ""
+
+[zoomeye]
+key = ""
+
+[securitytrails]
+key = ""
+
+[virustotal]
+key = ""
