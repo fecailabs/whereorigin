@@ -91,4 +91,50 @@ mod tests {
         assert!(m.is_provider_net(&"104.16.1.0/24".parse().unwrap()));
         assert!(!m.is_provider_net(&"203.0.113.0/24".parse().unwrap()));
     }
+
+    fn offline_map() -> NetworkMap {
+        let mut entries = Vec::new();
+        for def in crate::providers::PROVIDERS {
+            for raw in def.fallback4.iter().chain(def.fallback6.iter()) {
+                if let Ok(net) = raw.parse::<IpNet>() {
+                    entries.push((net, def.key.to_string()));
+                }
+            }
+        }
+        NetworkMap { entries }
+    }
+
+    #[test]
+    fn every_fallback_range_parses_and_classifies() {
+        let map = offline_map();
+        for def in crate::providers::PROVIDERS {
+            assert!(
+                !def.fallback4.is_empty() || !def.fallback6.is_empty(),
+                "provider {} has no fallback ranges",
+                def.key
+            );
+            for raw in def.fallback4.iter().chain(def.fallback6.iter()) {
+                let net: IpNet = raw
+                    .parse()
+                    .unwrap_or_else(|_| panic!("invalid range {raw} for {}", def.key));
+                let sample = net.hosts().next().unwrap_or_else(|| net.network());
+                assert!(
+                    map.classify_addr(sample).is_some(),
+                    "sample {sample} from {} did not classify",
+                    def.key
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn provider_keys_are_unique_and_underscore_free() {
+        let keys = crate::providers::all_keys();
+        let mut seen = std::collections::BTreeSet::new();
+        for key in &keys {
+            assert!(!key.contains('_'), "key {key} contains underscore");
+            assert!(seen.insert(key.clone()), "duplicate provider key {key}");
+        }
+        assert_eq!(keys.len(), 21);
+    }
 }
