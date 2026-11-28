@@ -122,6 +122,58 @@ struct OtxRecord {
     address: Option<String>,
 }
 
+pub async fn anubis(client: &Client, domain: &str) -> BTreeSet<String> {
+    let mut subs = BTreeSet::new();
+    let url = format!("https://jldc.me/anubis/subdomains/{domain}");
+    if let Ok(value) = client.get_json(&url).await {
+        if let Ok(list) = serde_json::from_value::<Vec<String>>(value) {
+            for name in list {
+                let name = util::normalize_host(&name);
+                if !name.starts_with('*') && util::in_scope(&name, domain) {
+                    subs.insert(name);
+                }
+            }
+        }
+    }
+    subs
+}
+
+#[derive(Deserialize)]
+struct UrlscanResponse {
+    #[serde(default)]
+    results: Vec<UrlscanResult>,
+}
+
+#[derive(Deserialize)]
+struct UrlscanResult {
+    page: Option<UrlscanPage>,
+}
+
+#[derive(Deserialize)]
+struct UrlscanPage {
+    domain: Option<String>,
+}
+
+pub async fn urlscan(client: &Client, domain: &str) -> BTreeSet<String> {
+    let mut subs = BTreeSet::new();
+    let url = format!("https://urlscan.io/api/v1/search/?q=domain:{domain}&size=1000");
+    if let Ok(value) = client.get_json(&url).await {
+        if let Ok(resp) = serde_json::from_value::<UrlscanResponse>(value) {
+            for result in resp.results {
+                if let Some(page) = result.page {
+                    if let Some(host) = page.domain {
+                        let host = util::normalize_host(&host);
+                        if util::in_scope(&host, domain) {
+                            subs.insert(host);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    subs
+}
+
 pub async fn otx(client: &Client, domain: &str) -> BTreeSet<Pair> {
     let mut pairs = BTreeSet::new();
     let url = format!("https://otx.alienvault.com/api/v1/indicators/domain/{domain}/passive_dns");

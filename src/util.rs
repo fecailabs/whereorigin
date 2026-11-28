@@ -32,6 +32,20 @@ pub fn extract_ips(text: &str) -> Vec<String> {
     seen
 }
 
+pub fn extract_host_ips(text: &str) -> Vec<String> {
+    let mut seen = Vec::new();
+    for m in ipv4().find_iter(text) {
+        if text[m.end()..].starts_with('/') {
+            continue;
+        }
+        let s = m.as_str().to_string();
+        if !seen.contains(&s) {
+            seen.push(s);
+        }
+    }
+    seen
+}
+
 pub fn extract_cidrs(text: &str) -> Vec<String> {
     let mut seen = Vec::new();
     for m in cidr().find_iter(text) {
@@ -121,6 +135,15 @@ mod tests {
     fn extracts_ipv4() {
         let ips = extract_ips("origin is 203.0.113.9 and 10.0.0.1 maybe");
         assert!(ips.contains(&"203.0.113.9".to_string()));
+    }
+
+    #[test]
+    fn host_ips_skip_cidr_bases() {
+        let spf = "v=spf1 ip4:85.153.138.0/24 ip4:213.74.26.192/27 ip4:8.8.8.8 -all";
+        let hosts = extract_host_ips(spf);
+        assert_eq!(hosts, vec!["8.8.8.8".to_string()]);
+        assert!(!hosts.contains(&"85.153.138.0".to_string()));
+        assert!(!hosts.contains(&"213.74.26.192".to_string()));
     }
 
     #[test]

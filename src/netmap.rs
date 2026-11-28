@@ -135,6 +135,7 @@ mod tests {
             assert!(!key.contains('_'), "key {key} contains underscore");
             assert!(seen.insert(key.clone()), "duplicate provider key {key}");
         }
-        assert_eq!(keys.len(), 21);
+        assert_eq!(keys.len(), crate::providers::PROVIDERS.len());
+        assert!(keys.len() >= 21);
     }
 }

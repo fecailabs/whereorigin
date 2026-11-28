@@ -4736,6 +4736,26 @@ pub static PROVIDERS: &[ProviderDef] = &[
             "2607:3f40:ff49::/48",
         ],
     },
+    ProviderDef {
+        key: "microsoft365",
+        label: "Microsoft 365 / Exchange Online",
+        live: None,
+        fallback4: &[
+            "52.100.0.0/14",
+            "40.92.0.0/15",
+            "40.107.0.0/16",
+            "104.47.0.0/17",
+            "150.171.32.0/22",
+        ],
+        fallback6: &["2a01:111::/32"],
+    },
+    ProviderDef {
+        key: "automattic",
+        label: "Automattic / WordPress.com",
+        live: None,
+        fallback4: &["192.0.64.0/18", "198.181.116.0/22"],
+        fallback6: &["2a04:fa87:fffe::/48", "2a04:fa87:fffd::/48"],
+    },
 ];
 
 pub fn find(key: &str) -> Option<&'static ProviderDef> {

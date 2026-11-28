@@ -27,13 +27,26 @@ pub async fn find_origins(
         ..Default::default()
     };
 
-    let (chain, crtsh, certspotter, hackertarget, rapiddns, otx, header_info, favicon) = tokio::join!(
+    let (
+        chain,
+        crtsh,
+        certspotter,
+        hackertarget,
+        rapiddns,
+        otx,
+        anubis,
+        urlscan,
+        header_info,
+        favicon,
+    ) = tokio::join!(
         headers::cname_chain(resolver, domain),
         passive::crtsh(client, domain),
         passive::certspotter(client, domain),
         passive::hackertarget(client, domain),
         passive::rapiddns(client, domain),
         passive::otx(client, domain),
+        passive::anubis(client, domain),
+        passive::urlscan(client, domain),
         headers::inspect_headers(client, domain),
         headers::favicon(client, domain),
     );
@@ -54,6 +67,8 @@ pub async fn find_origins(
     let mut external: BTreeSet<String> = BTreeSet::new();
     external.extend(crtsh);
     external.extend(certspotter);
+    external.extend(anubis);
+    external.extend(urlscan);
     for pair in hackertarget.iter().chain(rapiddns.iter()).chain(otx.iter()) {
         external.insert(pair.subdomain.clone());
     }
@@ -145,7 +160,7 @@ pub async fn find_origins(
     }
 
     for txt in &origins.txt_records {
-        for ip in util::extract_ips(txt) {
+        for ip in util::extract_host_ips(txt) {
             if seen_origin.contains(&ip) || !util::is_meaningful_leak(&ip) {
                 continue;
             }
