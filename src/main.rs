@@ -1,3 +1,4 @@
+mod banner;
 mod cli;
 mod config;
 mod dnsx;
@@ -30,6 +31,11 @@ async fn main() -> Result<()> {
         .install_default()
         .ok();
     let cli = Cli::parse();
+
+    let banner_color = !cli.no_color && std::env::var_os("NO_COLOR").is_none();
+    if !cli.quiet {
+        eprintln!("{}", banner::render(banner_color));
+    }
 
     if cli.list_services {
         output::list_services();

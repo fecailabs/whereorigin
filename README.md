@@ -1,10 +1,31 @@
 # whereorigin
 
+```
+           __                              _       _
+ _      __/ /_  ___  ________  ____  _____(_)___ _(_)___
+| | /| / / __ \/ _ \/ ___/ _ \/ __ \/ ___/ / __ `/ / __ \
+| |/ |/ / / / /  __/ /  /  __/ /_/ / /  / / /_/ / / / / /
+|__/|__/_/ /_/\___/_/   \___/\____/_/  /_/\__, /_/_/ /_/
+                                         /____/
+
+                   github.com/fecailabs
+```
+
 A fast, focused reconnaissance tool that uncovers the real origin IP addresses hidden
 behind CDN, WAF and anti-DDoS layers. Written in Rust, fully asynchronous, and built
 around a single idea: take every passive and active signal that can betray an origin,
 correlate them, and separate the protected edge from the machine actually serving the
 content.
+
+## Demo
+
+Passive scan against a Cloudflare-fronted domain:
+
+![passive scan](assets/demo-passive.png)
+
+Active and passive reconnaissance combined:
+
+![active and passive scan](assets/demo-active.png)
 
 ## Highlights
 

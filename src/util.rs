@@ -61,7 +61,17 @@ pub fn is_meaningful_leak(value: &str) -> bool {
                 || v4.is_documentation()
                 || v4.is_multicast())
         }
-        Ok(IpAddr::V6(v6)) => !(v6.is_loopback() || v6.is_unspecified() || v6.is_multicast()),
+        Ok(IpAddr::V6(v6)) => {
+            let segments = v6.segments();
+            let is_link_local = segments[0] & 0xffc0 == 0xfe80;
+            let is_nat64 = v6.octets()[..12] == NAT64_PREFIX.octets()[..12];
+            !(v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || is_link_local
+                || v6.to_ipv4_mapped().is_some()
+                || is_nat64)
+        }
         Err(_) => false,
     }
 }
@@ -135,5 +145,8 @@ mod tests {
         assert!(is_meaningful_leak("10.0.0.5"));
         assert!(!is_meaningful_leak("127.0.0.1"));
         assert!(is_meaningful_leak("45.33.32.1"));
+        assert!(!is_meaningful_leak("64:ff9b::1.2.3.4"));
+        assert!(!is_meaningful_leak("::ffff:8.8.8.8"));
+        assert!(is_meaningful_leak("fd00::1"));
     }
 }
