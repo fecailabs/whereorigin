@@ -92,7 +92,7 @@ pub async fn find_origins(
     let mut seen_origin: BTreeSet<String> = BTreeSet::new();
     for sub in &candidates {
         for addr in resolver.lookup_all(sub).await {
-            if !util::is_public(addr) {
+            if !util::is_meaningful_leak(&addr.to_string()) {
                 continue;
             }
             let ip = addr.to_string();
@@ -131,7 +131,7 @@ pub async fn find_origins(
         if seen_origin.contains(ip) {
             continue;
         }
-        if util::is_public_str(ip) && netmap.classify(ip).is_none() {
+        if util::is_meaningful_leak(ip) && netmap.classify(ip).is_none() {
             seen_origin.insert(ip.clone());
             origins.origin_ips.push(OriginIp {
                 subdomain: domain.to_string(),
@@ -146,7 +146,7 @@ pub async fn find_origins(
 
     for txt in &origins.txt_records {
         for ip in util::extract_ips(txt) {
-            if seen_origin.contains(&ip) || !util::is_public_str(&ip) {
+            if seen_origin.contains(&ip) || !util::is_meaningful_leak(&ip) {
                 continue;
             }
             if netmap.classify(&ip).is_none() {
