@@ -113,6 +113,8 @@ pub struct Origins {
     pub virustotal_pairs: Vec<Pair>,
     pub external_subdomains: Vec<String>,
     pub favicon_hash: FaviconHash,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub favicon_ips: Vec<String>,
     pub header_leaks: Vec<HeaderLeak>,
     pub mx_hosts: Vec<String>,
     pub txt_records: Vec<String>,

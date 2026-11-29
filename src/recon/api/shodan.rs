@@ -100,3 +100,32 @@ fn urlencode(value: &str) -> String {
     }
     out
 }
+
+pub async fn favicon(client: &Client, hash: i32, key: &str, max_pages: u32) -> Option<PassiveHit> {
+    let mut hit = PassiveHit::default();
+    let query = format!("http.favicon.hash:{hash}");
+    let encoded = urlencode(&query);
+    let mut page = 1u32;
+    loop {
+        let url = format!("{SEARCH_ENDPOINT}?key={key}&query={encoded}&page={page}");
+        let response: SearchResponse = match client.get_json(&url).await {
+            Ok(v) => match serde_json::from_value(v) {
+                Ok(r) => r,
+                Err(_) => break,
+            },
+            Err(_) => break,
+        };
+        if response.matches.is_empty() {
+            break;
+        }
+        for m in &response.matches {
+            let ip = m.ip_str.clone().filter(|v| util::is_valid_ip(v));
+            hit.record(None, ip);
+        }
+        if page as u64 * 100 >= response.total || page >= max_pages {
+            break;
+        }
+        page += 1;
+    }
+    Some(hit)
+}

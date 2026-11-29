@@ -293,6 +293,25 @@ async fn run_api(
         external,
         known_ips,
     );
+
+    if let Some(hash) = origins.favicon_hash.shodan {
+        let shodan_favicon = async {
+            match keys.shodan.key.as_deref() {
+                Some(k) => api::shodan::favicon(client, hash, k, 5).await,
+                None => None,
+            }
+        };
+        let fofa_favicon = api::fofa::favicon(client, hash, &keys.fofa, 1000);
+        let (shodan_favicon, fofa_favicon) = tokio::join!(shodan_favicon, fofa_favicon);
+        let mut discovered: BTreeSet<String> = BTreeSet::new();
+        for hit in [shodan_favicon, fofa_favicon].into_iter().flatten() {
+            discovered.extend(hit.ips);
+        }
+        for ip in &discovered {
+            known_ips.insert(ip.clone());
+        }
+        origins.favicon_ips = discovered.into_iter().collect();
+    }
 }
 
 fn apply(
