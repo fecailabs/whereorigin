@@ -23,7 +23,7 @@ clap = { version = "4.6.10", features = ["derive", "env"] }
 dirs = "7.0.0"
 futures = "0.3.34"
 hickory-client = "0.24"
-hickory-proto = "0.24"
+hickory-proto = "0.25"
 hickory-resolver = "0.24"
 indicatif = "0.17"
 ipnet = "2.12.2"
