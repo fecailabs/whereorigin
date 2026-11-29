@@ -73,8 +73,12 @@ infrastructure are filtered out rather than reported as origins.
   transparency (crt.sh, CertSpotter), passive DNS (HackerTarget, RapidDNS, AlienVault
   OTX), HTTP header and body leak inspection, favicon hashing (MD5 and Shodan mmh3),
   MX / TXT analysis.
+- **Favicon-hash pivoting**: the favicon's mmh3 hash is searched on Shodan
+  (`http.favicon.hash`) and FOFA (`icon_hash`) to surface hosts serving the same icon —
+  often the origin itself — which are then verified like any other candidate.
 - **API-backed intelligence** when keys are supplied: FOFA, Shodan, Censys, Netlas,
   Criminal IP, ZoomEye, SecurityTrails (including historical A records) and VirusTotal.
+- **Crimeflare dataset lookup** (`--crimeflare`) for previously leaked Cloudflare origin IPs.
 - **Active reconnaissance** modules: ASN / prefix discovery with Host/SNI sweeping and
   response fingerprinting, cloud storage bucket enumeration, and direct body
   fingerprinting of candidate IPs.
@@ -205,6 +209,7 @@ Any section left blank is simply skipped, so partial configurations are fine.
 | `--sample` | Sample one IP per prefix instead of sweeping |
 | `--no-api` | Disable all API-backed sources |
 | `--keyfile <FILE>` | Path to the API key file |
+| `--crimeflare <FILE>` | Look up leaked origin IPs for the domain in a crimeflare `ipout` dataset |
 | `--resolver <IP>` | Custom DNS resolver, repeatable |
 | `--report <FORMAT>` | Human-readable report: `txt`, `md`, `html` |
 | `--report-output <FILE>` | Report output file (default: stdout) |
