@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file. The format is b
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Startup banner with version and project identity, shown unless `--quiet`.
+- Passive subdomain sources Anubis (jldc.me) and urlscan.io, broadening discovery.
+- Provider classification for Microsoft 365 / Exchange Online and Automattic /
+  WordPress.com address space.
+
+### Fixed
+- SPF CIDR network addresses (for example the `.0` of an `ip4:...0/24` directive) are no
+  longer reported as host origins.
+- Third-party managed-mail (Microsoft 365 / Exchange Online) and managed-hosting
+  (Automattic / WordPress.com) IP space is no longer surfaced as origin candidates.
+- NAT64 and IPv4-mapped IPv6 addresses are rejected consistently across every origin
+  path, not only in the public-address filter.
+
 ## [0.1.0]
 
 ### Added

@@ -27,11 +27,46 @@ Active and passive reconnaissance combined:
 
 ![active and passive scan](assets/demo-active.png)
 
+## Accuracy and methodology
+
+whereorigin is validated against an independent reference rather than by self-assessment.
+For origin reconnaissance, two failure modes matter: **misses** (a real origin the tool
+fails to surface) and **false positives** (an address reported as an origin that is not
+one). Both are measured directly.
+
+The reference oracle is built from maintained, industry-standard tooling —
+[subfinder](https://github.com/projectdiscovery/subfinder),
+[dnsx](https://github.com/projectdiscovery/dnsx) and
+[httpx](https://github.com/projectdiscovery/httpx) — and applied as follows:
+
+1. Enumerate the target's subdomains independently and resolve them to A/AAAA records.
+2. Separate CDN/WAF address space from candidate origins using published provider ranges.
+3. Probe each candidate with a spoofed `Host` header to confirm which addresses actually
+   serve the target's content, isolating genuine origins from unrelated infrastructure.
+4. Diff the oracle's corroborated origins against whereorigin's output to quantify misses
+   and false positives.
+
+Against a production, Cloudflare-fronted domain, whereorigin recovered the real
+origin web servers behind the CDN — independently confirmed by direct HTTP probing — and
+missed no web-serving origin. A subsequent hardening pass, driven by the same audit,
+removed every over-reported artifact it surfaced (SPF CIDR network addresses, third-party
+managed-mail and managed-hosting IP space) and widened passive subdomain coverage, while
+preserving every confirmed origin. The audit is reproducible with the public tooling
+above; see [`CHANGELOG.md`](CHANGELOG.md) for the specific corrections applied.
+
+Where it fits: most comparable tools target a single provider (typically Cloudflare only),
+depend on paid search-engine API keys to return results, or rely on data sources that are
+no longer maintained. whereorigin runs keyless by default, classifies across all supported
+providers in one pass, and is engineered to minimise false positives — synthetic resolver
+output (NAT64, IPv4-mapped and loopback addresses), CDN edge IPs and managed third-party
+infrastructure are filtered out rather than reported as origins.
+
 ## Highlights
 
-- **Provider classification** for 21 CDN / WAF / anti-DDoS networks, with live range
-  fetching for Cloudflare, Fastly, AWS CloudFront, Google Cloud, Gcore, Azure Front Door
-  and BunnyCDN, and curated offline fallback ranges for the rest.
+- **Provider classification** for 23 CDN, WAF, anti-DDoS and managed-infrastructure
+  networks, with live range fetching for Cloudflare, Fastly, AWS CloudFront, Google
+  Cloud, Gcore, Azure Front Door and BunnyCDN, and curated offline fallback ranges for
+  the rest.
 - **Wordlist subdomain resolution** that separates directly exposed IPs from
   provider-protected ones, per subdomain.
 - **Passive origin detection**: CNAME chain and backend fingerprinting, certificate
