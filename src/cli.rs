@@ -66,6 +66,9 @@ pub struct Cli {
     #[arg(long, value_name = "FILE")]
     pub keyfile: Option<PathBuf>,
 
+    #[arg(long, value_name = "FILE")]
+    pub crimeflare: Option<PathBuf>,
+
     #[arg(long = "resolver", value_name = "IP")]
     pub resolvers: Vec<std::net::IpAddr>,
 

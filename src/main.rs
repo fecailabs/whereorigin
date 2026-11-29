@@ -108,6 +108,10 @@ async fn main() -> Result<()> {
         }
         let origin_config = origin::OriginConfig {
             use_api: !cli.no_api,
+            crimeflare: cli
+                .crimeflare
+                .as_ref()
+                .map(|p| p.to_string_lossy().into_owned()),
         };
         let mut found =
             origin::find_origins(&domain, &netmap, &client, &resolver, &keys, &origin_config).await;

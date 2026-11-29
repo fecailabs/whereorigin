@@ -12,6 +12,7 @@ use std::collections::BTreeSet;
 
 pub struct OriginConfig {
     pub use_api: bool,
+    pub crimeflare: Option<String>,
 }
 
 pub async fn find_origins(
@@ -89,6 +90,14 @@ pub async fn find_origins(
             &mut known_ips,
         )
         .await;
+    }
+
+    if let Some(path) = &config.crimeflare {
+        let hits = crimeflare_lookup(path, domain);
+        for ip in &hits {
+            known_ips.insert(ip.clone());
+        }
+        origins.crimeflare_ips = hits;
     }
 
     origins.external_subdomains = external.iter().cloned().collect();
@@ -212,6 +221,32 @@ pub async fn find_origins(
     origins
 }
 
+fn crimeflare_lookup(path: &str, domain: &str) -> Vec<String> {
+    let data = match std::fs::read_to_string(path) {
+        Ok(data) => data,
+        Err(_) => return Vec::new(),
+    };
+    let suffix = format!(".{domain}");
+    let mut found: BTreeSet<String> = BTreeSet::new();
+    for line in data.lines() {
+        let mut fields = line.split_whitespace();
+        let host = match (fields.next(), fields.next()) {
+            (Some(_zone), Some(host)) => host,
+            _ => continue,
+        };
+        let host = util::normalize_host(host);
+        if host != domain && !host.ends_with(&suffix) {
+            continue;
+        }
+        if let Some(ip) = fields.next() {
+            if util::is_valid_ip(ip) {
+                found.insert(ip.to_string());
+            }
+        }
+    }
+    found.into_iter().collect()
+}
+
 async fn run_api(
     domain: &str,
     keys: &Keys,
@@ -324,5 +359,30 @@ fn apply(
         *target = hit.pairs.iter().cloned().collect();
         external.extend(hit.subdomains);
         known_ips.extend(hit.ips.into_iter().filter(|ip| util::is_valid_ip(ip)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::crimeflare_lookup;
+    use std::io::Write;
+
+    #[test]
+    fn crimeflare_extracts_domain_ips() {
+        let mut file = tempfile();
+        writeln!(file.0, "000001 example.com 1.2.3.4").unwrap();
+        writeln!(file.0, "000002 www.example.com 5.6.7.8").unwrap();
+        writeln!(file.0, "000003 other.org 9.9.9.9").unwrap();
+        file.0.flush().unwrap();
+        let ips = crimeflare_lookup(&file.1, "example.com");
+        assert!(ips.contains(&"1.2.3.4".to_string()));
+        assert!(ips.contains(&"5.6.7.8".to_string()));
+        assert!(!ips.contains(&"9.9.9.9".to_string()));
+    }
+
+    fn tempfile() -> (std::fs::File, String) {
+        let path = std::env::temp_dir().join(format!("crimeflare-test-{}.txt", std::process::id()));
+        let file = std::fs::File::create(&path).unwrap();
+        (file, path.to_string_lossy().into_owned())
     }
 }
