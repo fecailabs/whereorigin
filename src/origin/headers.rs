@@ -4,7 +4,6 @@ use crate::model::{FaviconHash, HeaderLeak};
 use crate::recon::fingerprint;
 use crate::util;
 use reqwest::header::HOST;
-use std::collections::BTreeSet;
 
 const LEAK_HEADERS: &[&str] = &[
     "x-forwarded-for",
@@ -137,59 +136,4 @@ pub fn detect_backend(chain: &[String]) -> Option<String> {
         }
     }
     None
-}
-
-pub async fn attempt_axfr(resolver: &Resolver, domain: &str) -> Vec<String> {
-    use hickory_client::client::{AsyncClient, ClientHandle};
-    use hickory_proto::iocompat::AsyncIoTokioAsStd;
-    use hickory_proto::rr::{DNSClass, Name, RecordType};
-    use hickory_proto::tcp::TcpClientStream;
-    use std::net::SocketAddr;
-    use std::str::FromStr;
-    use std::time::Duration;
-    use tokio::net::TcpStream as TokioTcpStream;
-
-    let mut found = BTreeSet::new();
-    let zone = match Name::from_str(&format!("{domain}.")) {
-        Ok(n) => n,
-        Err(_) => return Vec::new(),
-    };
-
-    let nameservers = resolver.lookup_ns(domain).await;
-    for ns in nameservers {
-        let addrs = resolver.lookup_a(&ns).await;
-        for addr in addrs {
-            let socket = SocketAddr::new(addr, 53);
-            let (stream, sender) =
-                TcpClientStream::<AsyncIoTokioAsStd<TokioTcpStream>>::with_timeout(
-                    socket,
-                    Duration::from_secs(5),
-                );
-            let (mut handle, bg) = match AsyncClient::new(stream, sender, None).await {
-                Ok(pair) => pair,
-                Err(_) => continue,
-            };
-            let task = tokio::spawn(bg);
-            if let Ok(response) = handle
-                .query(zone.clone(), DNSClass::IN, RecordType::AXFR)
-                .await
-            {
-                for record in response.answers() {
-                    if record.record_type() == RecordType::SOA {
-                        continue;
-                    }
-                    let name = record.name().to_utf8();
-                    let name = util::normalize_host(&name);
-                    if util::in_scope(&name, domain) {
-                        found.insert(name);
-                    }
-                }
-            }
-            task.abort();
-            if !found.is_empty() {
-                return found.into_iter().collect();
-            }
-        }
-    }
-    found.into_iter().collect()
 }

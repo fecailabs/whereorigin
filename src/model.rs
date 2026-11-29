@@ -119,7 +119,6 @@ pub struct Origins {
     pub ptr_hints: Vec<PtrHint>,
     pub origin_ips: Vec<OriginIp>,
     pub origin_ranges: Vec<OriginRange>,
-    pub axfr_subdomains: Vec<String>,
     #[serde(flatten)]
     pub modules: BTreeMap<String, ModuleResult>,
 }

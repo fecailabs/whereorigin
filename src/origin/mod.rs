@@ -62,7 +62,6 @@ pub async fn find_origins(
     origins.favicon_hash = favicon;
     origins.txt_records = resolver.lookup_txt(domain).await;
     origins.mx_hosts = resolver.lookup_mx(domain).await;
-    origins.axfr_subdomains = headers::attempt_axfr(resolver, domain).await;
 
     let mut external: BTreeSet<String> = BTreeSet::new();
     external.extend(crtsh);

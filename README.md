@@ -72,7 +72,7 @@ infrastructure are filtered out rather than reported as origins.
 - **Passive origin detection**: CNAME chain and backend fingerprinting, certificate
   transparency (crt.sh, CertSpotter), passive DNS (HackerTarget, RapidDNS, AlienVault
   OTX), HTTP header and body leak inspection, favicon hashing (MD5 and Shodan mmh3),
-  MX / TXT analysis and DNS zone transfer (AXFR) attempts.
+  MX / TXT analysis.
 - **API-backed intelligence** when keys are supplied: FOFA, Shodan, Censys, Netlas,
   Criminal IP, ZoomEye, SecurityTrails (including historical A records) and VirusTotal.
 - **Active reconnaissance** modules: ASN / prefix discovery with Host/SNI sweeping and

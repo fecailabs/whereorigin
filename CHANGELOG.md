@@ -12,6 +12,14 @@ All notable changes to this project are documented in this file. The format is b
 - Provider classification for Microsoft 365 / Exchange Online and Automattic /
   WordPress.com address space.
 
+### Changed
+- Upgraded the DNS stack to hickory 0.26, clearing the advisories reported against
+  hickory-proto 0.24 by `cargo audit`.
+
+### Removed
+- DNS zone transfer (AXFR) attempts, along with the `hickory-client` dependency that
+  pulled in the affected hickory-proto 0.24.
+
 ### Fixed
 - SPF CIDR network addresses (for example the `.0` of an `ip4:...0/24` directive) are no
   longer reported as host origins.
