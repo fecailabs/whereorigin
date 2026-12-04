@@ -281,7 +281,9 @@ fn handshake_fingerprint(domain: &str) -> Option<String> {
         .dangerous()
         .with_custom_certificate_verifier(std::sync::Arc::new(AcceptAny))
         .with_no_client_auth();
-    let server = rustls::pki_types::ServerName::try_from(domain).ok()?.to_owned();
+    let server = rustls::pki_types::ServerName::try_from(domain)
+        .ok()?
+        .to_owned();
     let mut connection = rustls::ClientConnection::new(std::sync::Arc::new(config), server).ok()?;
     let mut socket = std::net::TcpStream::connect((domain, 443)).ok()?;
     let _ = socket.set_read_timeout(Some(Duration::from_secs(10)));
