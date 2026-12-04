@@ -80,6 +80,8 @@ pub async fn find_origins(
         }
     }
 
+    origins.cert_fingerprint = crate::recon::fingerprint::cert_fingerprint(domain).await;
+
     if config.use_api {
         run_api(
             domain,
@@ -346,6 +348,19 @@ async fn run_api(
             known_ips.insert(ip.clone());
         }
         origins.favicon_ips = discovered.into_iter().collect();
+    }
+
+    if let Some(fingerprint) = origins.cert_fingerprint.clone() {
+        if let Some(key) = keys.shodan.key.as_deref() {
+            if let Some(hit) = api::shodan::cert(client, &fingerprint, key, 5).await {
+                let mut discovered: BTreeSet<String> = BTreeSet::new();
+                discovered.extend(hit.ips);
+                for ip in &discovered {
+                    known_ips.insert(ip.clone());
+                }
+                origins.cert_ips = discovered.into_iter().collect();
+            }
+        }
     }
 }
 

@@ -235,3 +235,70 @@ mod tests {
         assert!(reasons.contains(&"body".to_string()));
     }
 }
+
+#[derive(Debug)]
+struct AcceptAny;
+
+impl rustls::client::danger::ServerCertVerifier for AcceptAny {
+    fn verify_server_cert(
+        &self,
+        _end: &rustls::pki_types::CertificateDer<'_>,
+        _intermediates: &[rustls::pki_types::CertificateDer<'_>],
+        _server: &rustls::pki_types::ServerName<'_>,
+        _ocsp: &[u8],
+        _now: rustls::pki_types::UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        Ok(rustls::client::danger::ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _message: &[u8],
+        _cert: &rustls::pki_types::CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        _message: &[u8],
+        _cert: &rustls::pki_types::CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        rustls::crypto::ring::default_provider()
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
+fn handshake_fingerprint(domain: &str) -> Option<String> {
+    let config = rustls::ClientConfig::builder()
+        .dangerous()
+        .with_custom_certificate_verifier(std::sync::Arc::new(AcceptAny))
+        .with_no_client_auth();
+    let server = rustls::pki_types::ServerName::try_from(domain).ok()?.to_owned();
+    let mut connection = rustls::ClientConnection::new(std::sync::Arc::new(config), server).ok()?;
+    let mut socket = std::net::TcpStream::connect((domain, 443)).ok()?;
+    let _ = socket.set_read_timeout(Some(Duration::from_secs(10)));
+    let _ = socket.set_write_timeout(Some(Duration::from_secs(10)));
+    let mut stream = rustls::Stream::new(&mut connection, &mut socket);
+    use std::io::Write;
+    let request = format!("GET / HTTP/1.1\r\nHost: {domain}\r\nConnection: close\r\n\r\n");
+    let _ = stream.write_all(request.as_bytes());
+    let _ = stream.flush();
+    let certs = connection.peer_certificates()?;
+    let leaf = certs.first()?;
+    Some(sha256_hex(leaf.as_ref()))
+}
+
+pub async fn cert_fingerprint(domain: &str) -> Option<String> {
+    let domain = domain.to_string();
+    tokio::task::spawn_blocking(move || handshake_fingerprint(&domain))
+        .await
+        .ok()?
+}

@@ -79,6 +79,9 @@ infrastructure are filtered out rather than reported as origins.
 - **API-backed intelligence** when keys are supplied: FOFA, Shodan, Censys, Netlas,
   Criminal IP, ZoomEye, SecurityTrails (including historical A records) and VirusTotal.
 - **Crimeflare dataset lookup** (`--crimeflare`) for previously leaked Cloudflare origin IPs.
+- **Certificate-fingerprint pivoting**: the target's leaf certificate SHA-256 is computed and
+  searched on Shodan (`ssl.cert.fingerprint`) to surface hosts presenting the same certificate,
+  which are then verified as origin candidates.
 - **Active reconnaissance** modules: ASN / prefix discovery with Host/SNI sweeping and
   response fingerprinting, cloud storage bucket enumeration, and direct body
   fingerprinting of candidate IPs.

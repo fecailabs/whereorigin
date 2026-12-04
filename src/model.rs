@@ -117,6 +117,10 @@ pub struct Origins {
     pub favicon_ips: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub crimeflare_ips: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cert_fingerprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cert_ips: Vec<String>,
     pub header_leaks: Vec<HeaderLeak>,
     pub mx_hosts: Vec<String>,
     pub txt_records: Vec<String>,
